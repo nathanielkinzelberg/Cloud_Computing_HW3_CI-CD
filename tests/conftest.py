@@ -5,6 +5,7 @@
 Nothing here is autouse, so assn3_tests.py is unaffected in the workflow.
 """
 
+import shlex
 import shutil
 import subprocess
 import time
@@ -30,13 +31,17 @@ WINDOW = [(date(2026, 11, 15) + timedelta(d)).strftime("%d/%m/%Y") for d in rang
 _dates = iter(WINDOW)
 
 
-def compose(*args, timeout=600):
-    """Run docker compose; go through `sg docker` if the shell lacks the group."""
-    cmd = ["docker", "compose", *args]
+def docker(*args, timeout=600):
+    """Run a docker command; go through `sg docker` if the shell lacks the group."""
+    cmd = ["docker", *args]
     direct = subprocess.run(["docker", "info"], capture_output=True).returncode == 0
     if not direct and shutil.which("sg"):
-        cmd = ["sg", "docker", "-c", " ".join(cmd)]
+        cmd = ["sg", "docker", "-c", shlex.join(cmd)]
     return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=timeout)
+
+
+def compose(*args, timeout=600):
+    return docker("compose", *args, timeout=timeout)
 
 
 def _wait_ready(timeout=90):
