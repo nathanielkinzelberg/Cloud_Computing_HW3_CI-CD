@@ -1,0 +1,97 @@
+name: hw3
+
+services:
+
+  mongo-registry:
+    image: mongo:7
+    volumes:
+      - mongo-registry-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - app-net
+
+  mongo-exercises:
+    image: mongo:7
+    volumes:
+      - mongo-exercises-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - app-net
+
+  register:
+    build: ./app/register
+    image: gym-register
+    environment:
+      - MONGO_HOST=mongo-registry
+      - MONGO_PORT=27017
+    ports:
+      - "5001:8000"
+    depends_on:
+      mongo-registry:
+        condition: service_healthy
+    networks:
+      - app-net
+
+  trainer:
+    build: ./app/trainer
+    image: gym-trainer
+    environment:
+      - MONGO_HOST=mongo-registry
+      - MONGO_PORT=27017
+      - REGISTER_URL=http://register:8000
+    ports:
+      - "5002:8000"
+    depends_on:
+      mongo-registry:
+        condition: service_healthy
+      register:
+        condition: service_started
+    healthcheck:
+      # Runs inside the container: needs curl in the image and the container port
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks:
+      - app-net
+
+  schedule:
+    build: ./app/schedule
+    image: gym-schedule
+    environment:
+      - MONGO_HOST=mongo-exercises
+      - MONGO_PORT=27017
+      - REGISTER_URL=http://register:8000
+      - TRAINER_URL=http://trainer:8000
+      # From .env locally, from a repository secret in GitHub Actions
+      - API_NINJAS_KEY=${API_NINJAS_KEY}
+    ports:
+      - "5003:8080"
+    depends_on:
+      mongo-exercises:
+        condition: service_healthy
+      register:
+        condition: service_started
+      trainer:
+        condition: service_started
+    networks:
+      - app-net
+
+networks:
+  app-net:
+    driver: bridge
+
+volumes:
+  mongo-registry-data:
+  mongo-exercises-data:

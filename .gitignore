@@ -1,0 +1,16 @@
+# Secrets - on GitHub the key lives in a repository secret instead
+.env
+
+# Course material / personal notes - not part of the repo
+*.pdf
+CHECKLIST.md
+
+# Python
+__pycache__/
+.pytest_cache/
+.venv/
+
+# Workflow output files
+log.txt
+assn3_test_results.txt
+response.txt

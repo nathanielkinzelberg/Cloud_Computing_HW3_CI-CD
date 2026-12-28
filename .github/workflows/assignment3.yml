@@ -1,0 +1,24 @@
+name: gym-scheduling
+
+on: push
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo "TODO - build images, log.txt lines 1-3"
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo "TODO - run containers and pytest, log.txt lines 4-5"
+
+  scheduling:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo "TODO - run schedule.txt, write response.txt"
