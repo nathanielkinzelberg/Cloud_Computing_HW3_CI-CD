@@ -27,7 +27,11 @@ docker compose up -d --build
 pytest -v tests/assn3_tests.py
 ```
 
+The `tests/test_phase*.py` files check each part of the project and are only run locally. They start the containers themselves, and they also delete existing data.
+
 ## Pipeline
 
 `.github/workflows/assignment3.yml` runs on every push: `build` → `test` → `scheduling`.
 It needs a repository secret named `API_NINJAS_KEY`.
+
+`scripts/log.sh` prints the lines of the `log.txt` output file.
