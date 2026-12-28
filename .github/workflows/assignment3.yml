@@ -2,23 +2,61 @@ name: gym-scheduling
 
 on: push
 
+permissions:
+  contents: read
+
+env:
+  SUBMITTERS: Nathaniel Kinzelberg
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # Before checkout, which empties the workspace: so keep the time in an
+      # environment variable and write log.txt afterwards.
+      - name: Record start time
+        run: echo "START_TIME=$(date -Iminutes)" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@v7
-      - run: echo "TODO - build images, log.txt lines 1-3"
+
+      - name: Start log.txt
+        run: bash scripts/log.sh start "$START_TIME" "$SUBMITTERS" > log.txt
+
+      - name: Build images
+        run: echo "TODO Phase 5 - build images, log.txt line 3"
+
+      - name: Upload log.txt
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: log.txt
+          path: log.txt
 
   test:
     needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: echo "TODO - run containers and pytest, log.txt lines 4-5"
+
+      - name: Download log.txt
+        uses: actions/download-artifact@v8
+        with:
+          name: log.txt
+
+      - name: Run containers and pytest
+        run: echo "TODO Phase 6 - run containers and pytest, log.txt lines 4-5"
+
+      - name: Upload log.txt
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: log.txt
+          path: log.txt
+          overwrite: true
 
   scheduling:
     needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: echo "TODO - run schedule.txt, write response.txt"
+      - run: echo "TODO Phase 7 - run schedule.txt, write response.txt"
