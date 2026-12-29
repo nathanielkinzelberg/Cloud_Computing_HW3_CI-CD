@@ -3,16 +3,26 @@ pushing. It covers only what our workflow uses: `run` steps, `if`,
 `continue-on-error`, GITHUB_ENV, and the checkout/artifact/setup-python actions.
 """
 
+import os
 import re
 import shlex
 import shutil
 import subprocess
+from pathlib import Path
 
 import yaml
 
 from conftest import ROOT
 
 WORKFLOW = ROOT / ".github/workflows/assignment3.yml"
+
+
+def copy(src, dest):
+    """Copy a file, but hard-link image archives: they would fill up /tmp."""
+    if Path(src).stat().st_size > 10_000_000:
+        os.link(src, dest)
+    else:
+        shutil.copy(src, dest)
 
 
 def load():
@@ -126,12 +136,13 @@ class JobRunner:
                 return False
             shutil.rmtree(dest)
         dest.mkdir()
-        shutil.copy(src, dest / src.name)
+        copy(src, dest / src.name)
         return True
 
     def _download(self, opts):
         src = self.artifacts / opts["name"]
         if not src.exists():
             return False
-        shutil.copytree(src, self.ws / opts.get("path", "."), dirs_exist_ok=True)
+        shutil.copytree(src, self.ws / opts.get("path", "."),
+                        copy_function=copy, dirs_exist_ok=True)
         return True

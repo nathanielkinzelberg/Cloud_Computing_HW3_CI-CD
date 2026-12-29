@@ -69,8 +69,53 @@ jobs:
         with:
           name: log.txt
 
-      - name: Run containers and pytest
-        run: echo "TODO Phase 6 - run containers and pytest, log.txt lines 4-5"
+      - name: Download images
+        uses: actions/download-artifact@v8
+        with:
+          name: images
+
+      - name: Load images
+        run: docker load -i images.tar.gz
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install pytest
+        run: pip install pytest requests
+
+      - name: Start containers
+        id: containers
+        env:
+          API_NINJAS_KEY: ${{ secrets.API_NINJAS_KEY }}
+        run: |
+          failed=0
+          status=$(bash scripts/start_app.sh) || failed=1
+          # $status is unquoted on purpose: one argument per container
+          bash scripts/log.sh containers $status >> log.txt
+          exit $failed
+
+      # Also runs when a container failed, so that the results file and line 5
+      # always exist. The job still fails because of the step above.
+      - name: Run pytest
+        if: always() && steps.containers.outcome != 'skipped'
+        run: |
+          status=0
+          pytest -v tests/assn3_tests.py > assn3_test_results.txt 2>&1 || status=$?
+          cat assn3_test_results.txt
+          bash scripts/log.sh pytests $status >> log.txt
+          exit $status
+
+      - name: Show container logs
+        if: failure()
+        run: docker compose logs
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: assn3_test_results.txt
+          path: assn3_test_results.txt
 
       - name: Upload log.txt
         if: always()
