@@ -34,4 +34,4 @@ The `tests/test_phase*.py` files check each part of the project and are only run
 `.github/workflows/assignment3.yml` runs on every push: `build` → `test` → `scheduling`.
 It needs a repository secret named `API_NINJAS_KEY`.
 
-`scripts/log.sh` prints the lines of the `log.txt` output file. `scripts/start_app.sh` starts the containers and waits until they are usable.
+`scripts/log.sh` prints the lines of the `log.txt` output file. `scripts/start_app.sh` starts the containers and waits until they are usable. `scripts/scheduling.py` runs the requests in `schedule.txt` and writes `response.txt`.

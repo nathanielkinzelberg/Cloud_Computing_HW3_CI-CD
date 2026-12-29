@@ -130,4 +130,37 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: echo "TODO Phase 7 - run schedule.txt, write response.txt"
+
+      - name: Download images
+        uses: actions/download-artifact@v8
+        with:
+          name: images
+
+      - name: Load images
+        run: docker load -i images.tar.gz
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install requests
+        run: pip install requests
+
+      - name: Start containers
+        env:
+          API_NINJAS_KEY: ${{ secrets.API_NINJAS_KEY }}
+        run: bash scripts/start_app.sh
+
+      - name: Run schedule.txt
+        run: python scripts/scheduling.py
+
+      - name: Show container logs
+        if: failure()
+        run: docker compose logs
+
+      - name: Upload response.txt
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: response.txt
+          path: response.txt

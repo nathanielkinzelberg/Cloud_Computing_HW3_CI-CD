@@ -8,6 +8,7 @@ import re
 import shlex
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import yaml
@@ -15,6 +16,19 @@ import yaml
 from conftest import ROOT
 
 WORKFLOW = ROOT / ".github/workflows/assignment3.yml"
+
+
+def base_env():
+    # The steps call plain `pytest` and `pip`; use the ones of this virtualenv
+    env = {k: v for k, v in os.environ.items() if k != "API_NINJAS_KEY"}
+    env["PATH"] = f"{Path(sys.executable).parent}:{env['PATH']}"
+    return env
+
+
+def secrets():
+    line = next(l for l in (ROOT / ".env").read_text().splitlines()
+                if l.startswith("API_NINJAS_KEY="))
+    return {"API_NINJAS_KEY": line.split("=", 1)[1].strip().strip("\"'")}
 
 
 def copy(src, dest):

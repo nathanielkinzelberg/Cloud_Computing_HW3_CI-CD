@@ -4,30 +4,14 @@ Every scenario runs the build and test jobs locally (see local_workflow.py).
 NOTE: like the other suites this deletes the local HW3 database volumes.
 """
 
-import os
 import re
-import sys
-from pathlib import Path
 
 import pytest
 
 from conftest import ROOT, compose
-from local_workflow import JobRunner, load
+from local_workflow import JobRunner, base_env, load, secrets
 
 CONTAINERS = ("register", "trainer", "schedule", "mongo-registry", "mongo-exercises")
-
-
-def base_env():
-    # The steps call plain `pytest` and `pip`; use the ones of this virtualenv
-    env = {k: v for k, v in os.environ.items() if k != "API_NINJAS_KEY"}
-    env["PATH"] = f"{Path(sys.executable).parent}:{env['PATH']}"
-    return env
-
-
-def secrets():
-    line = next(l for l in (ROOT / ".env").read_text().splitlines()
-                if l.startswith("API_NINJAS_KEY="))
-    return {"API_NINJAS_KEY": line.split("=", 1)[1].strip().strip("\"'")}
 
 
 class Result:
