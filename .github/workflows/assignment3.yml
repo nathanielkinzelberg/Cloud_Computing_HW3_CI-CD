@@ -22,8 +22,34 @@ jobs:
       - name: Start log.txt
         run: bash scripts/log.sh start "$START_TIME" "$SUBMITTERS" > log.txt
 
+      # Try all three even if one fails, so that line 3 reports every image
       - name: Build images
-        run: echo "TODO Phase 5 - build images, log.txt line 3"
+        run: |
+          results=()
+          failed=0
+          for service in register trainer schedule; do
+            if docker build -t "gym-$service" "app/$service"; then
+              results+=("$service=0")
+            else
+              results+=("$service=1")
+              failed=1
+            fi
+          done
+          bash scripts/log.sh images "${results[@]}" >> log.txt
+          exit $failed
+
+      # Each job runs on a new machine, so the images travel as an artifact
+      - name: Save images
+        shell: bash   # turns on pipefail, so a failed docker save fails the step
+        run: docker save gym-register gym-trainer gym-schedule | gzip > images.tar.gz
+
+      - name: Upload images
+        uses: actions/upload-artifact@v7
+        with:
+          name: images
+          path: images.tar.gz
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Upload log.txt
         if: always()
